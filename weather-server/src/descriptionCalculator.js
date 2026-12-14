@@ -23,7 +23,11 @@ function isDayTime() {
  *   NUVOLOSO/PIOGGIA:  P < 1008, RH > 80, ΔP < −1
  *
  * Soglie fisse di sicurezza (priorità assoluta):
- *   precipRate, neve, temporale (< 990 hPa), nebbia, pressione critica (< 1000 hPa)
+ *   precipRate, temporale (< 990 hPa), nebbia, pressione critica (< 1000 hPa)
+ *
+ * Temperatura e umidità non bastano a rilevare una nevicata: serve un dato
+ * esplicito sul tipo di precipitazione, non disponibile tra questi parametri.
+ * La nebbia gelata è solo una possibilità stimata, non un'osservazione.
  */
 function classifyFromMetrics(
   pressure,
@@ -36,9 +40,6 @@ function classifyFromMetrics(
   // Precipitazioni misurate → priorità assoluta
   if (precipRate >= 2) return "rain";
   if (precipRate > 0) return "drizzle";
-
-  // Neve: sotto i 2°C con umidità alta
-  if (temp <= 2 && humidity >= 80) return "snow";
 
   // Temporale: pressione estrema
   if (pressure < 990) return "storm";
@@ -140,10 +141,11 @@ export function getWeatherDescription(
     case "storm":
       return isDay ? "Condizioni temporalesche" : "Temporale notturno";
 
-    case "snow":
-      return isDay ? "Nevicata in corso" : "Nevicata notturna in corso";
-
     case "fog":
+      if (temp < 0 && precipRate === 0)
+        return isDay
+          ? "Nebbia gelata possibile"
+          : "Nebbia gelata possibile nella notte";
       return isDay ? "Nebbia o foschia" : "Nebbia notturna";
 
     case "overcast":
